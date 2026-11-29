@@ -58,8 +58,6 @@ function render(data) {
   $("countPlayers").textContent = players.length;
   $("countDuels").textContent =
     players.reduce((s,p)=>s+Number(p.duels||0),0)/2;
-  $("countWins").textContent =
-    players.reduce((s,p)=>s+Number(p.wins||0),0);
 
   fillMatchSelects();
 }
