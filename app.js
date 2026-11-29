@@ -69,16 +69,13 @@ function fillMatchSelects() {
   $("challengerSelect").innerHTML = opts;
   $("defenderSelect").innerHTML = opts;
 
+  // Select the second player as defender by default when possible.
+  if (players.length > 1) {
+    $("defenderSelect").selectedIndex = 1;
+  }
+
   updateWinnerSelect();
 }
-
-function updateWinnerSelect() {
-  const challengerId = $("challengerSelect").value;
-  const defenderId = $("defenderSelect").value;
-
-  const selectedPlayers = players.filter(p =>
-    p.id === challengerId || p.id === defenderId
-  );
 
 function updateWinnerSelect() {
   const challengerId = $("challengerSelect").value;
