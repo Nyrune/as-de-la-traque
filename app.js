@@ -1,127 +1,430 @@
-/*
-  CONFIGURATION: paste the Project URL and anon/public key from
-  Supabase > Project Settings > API.
-*/
+
 const SUPABASE_URL = "https://mmqsszrrfawrddaxjcbz.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_ufliNlbYOBijsNws2BH21Q_211-rznA";
 
-const configured = SUPABASE_URL.startsWith("https://") &&
-  !SUPABASE_URL.includes("PASTE_") && !SUPABASE_ANON_KEY.includes("PASTE_");
-const db = configured ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+const db = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_ANON_KEY
+);
 
 let players = [];
 let currentRole = "visitor";
 let currentUser = null;
+let discordId = null;
+let discordUsername = null;
 
-const $ = (id) => document.getElementById(id);
-const ratio = (wins, losses) => {
-  if (!wins && !losses) return "0:0";
-  const gcd = (a,b) => b ? gcd(b,a % b) : a;
-  const d = gcd(wins, losses);
-  return `${wins/d}:${losses/d}`;
-};
-const escapeHtml = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({
-  "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+const $ = id => document.getElementById(id);
+
+const escapeHtml = s => String(s ?? "").replace(/[&<>"']/g, c => ({
+  "&":"&amp;", "<":"&lt;", ">":"&gt;",
+  '"':"&quot;", "'":"&#39;"
 }[c]));
 
-function render(playersData) {
-  players = playersData || [];
-  const body = $("ladderBody");
-  if (!players.length) {
-    body.innerHTML = '<tr><td colspan="8" class="empty">Aucun joueur dans le classement.</td></tr>';
-  } else {
-    body.innerHTML = players.map((p,i) => {
-      const duels = Number(p.duels || 0), wins = Number(p.wins || 0), losses = Number(p.losses || 0);
-      const rate = duels ? Math.round(wins / duels * 1000) / 10 : 0;
-      const medal = i === 0 ? " 🥇" : i === 1 ? " 🥈" : i === 2 ? " 🥉" : "";
-      return `<tr>
-        <td>${p.position}${medal}</td><td>${escapeHtml(p.roblox)}</td><td>${escapeHtml(p.discord)}</td>
-        <td>${duels}</td><td class="wins">${wins}</td><td class="losses">${losses}</td>
-        <td class="rate">${rate}%</td><td class="ratio">${ratio(wins,losses)}</td>
-      </tr>`;
-    }).join("");
-  }
+const ratio = (wins, losses) => {
+  if (!wins && !losses) return "0:0";
+  const gcd = (a,b) => b ? gcd(b,a%b) : a;
+  const d = gcd(wins,losses);
+  return `${wins/d}:${losses/d}`;
+};
+
+// ==========================================
+// CLASSEMENT
+// ==========================================
+
+function render(data) {
+  players = data || [];
+
+  $("ladderBody").innerHTML = players.length
+    ? players.map((p,i) => {
+        const duels = Number(p.duels || 0);
+        const wins = Number(p.wins || 0);
+        const losses = Number(p.losses || 0);
+        const rate = duels ? Math.round(wins/duels*1000)/10 : 0;
+        const medal = ["🥇","🥈","🥉"][i] || "";
+
+        return `<tr>
+          <td>${p.position} ${medal}</td>
+          <td>${escapeHtml(p.roblox)}</td>
+          <td>${escapeHtml(p.discord)}</td>
+          <td>${duels}</td>
+          <td class="wins">${wins}</td>
+          <td class="losses">${losses}</td>
+          <td class="rate">${rate}%</td>
+          <td class="ratio">${ratio(wins,losses)}</td>
+        </tr>`;
+      }).join("")
+    : '<tr><td colspan="8" class="empty">Aucun joueur.</td></tr>';
+
   $("countPlayers").textContent = players.length;
-  $("countDuels").textContent = players.reduce((s,p)=>s+Number(p.duels||0),0)/2;
-  $("countWins").textContent = players.reduce((s,p)=>s+Number(p.wins||0),0);
+  $("countDuels").textContent =
+    players.reduce((s,p)=>s+Number(p.duels||0),0)/2;
+  $("countWins").textContent =
+    players.reduce((s,p)=>s+Number(p.wins||0),0);
+
   fillMatchSelects();
 }
 
 function fillMatchSelects() {
-  const opts = players.map(p => `<option value="${p.id}">#${p.position} — ${escapeHtml(p.roblox)}</option>`).join("");
+  const opts = players.map(p =>
+    `<option value="${p.id}">#${p.position} — ${escapeHtml(p.roblox)}</option>`
+  ).join("");
+
   $("challengerSelect").innerHTML = opts;
   $("defenderSelect").innerHTML = opts;
-  $("winnerSelect").innerHTML = '<option value="">Choisir le vainqueur</option>' + opts;
+  $("winnerSelect").innerHTML =
+    '<option value="">Choisir le vainqueur</option>' + opts;
 }
 
 async function loadPlayers() {
-  if (!db) {
-    $("ladderBody").innerHTML = '<tr><td colspan="8" class="empty">Configuration requise : ajoute les clés Supabase dans app.js. Consulte le fichier README.</td></tr>';
+  const {data,error} = await db.from("players")
+    .select("id,position,roblox,discord,duels,wins,losses")
+    .eq("active",true)
+    .order("position");
+
+  if (error) {
+    $("ladderBody").innerHTML =
+      `<tr><td colspan="8" class="empty">${escapeHtml(error.message)}</td></tr>`;
     return;
   }
-  const { data, error } = await db.from("players")
-    .select("id, position, roblox, discord, duels, wins, losses")
-    .eq("active", true).order("position");
-  if (error) { $("ladderBody").innerHTML = `<tr><td colspan="8" class="empty">${escapeHtml(error.message)}</td></tr>`; return; }
+
   render(data);
 }
 
+// ==========================================
+// IDENTITÉ DISCORD
+// ==========================================
+
+function getDiscordIdentity(user) {
+  const identity = user.identities?.find(
+    item => item.provider === "discord"
+  );
+
+  const metadata = user.user_metadata || {};
+  const identityData = identity?.identity_data || {};
+
+  discordId =
+    identity?.provider_id ||
+    metadata.provider_id ||
+    metadata.sub ||
+    null;
+
+  discordUsername =
+    metadata.global_name ||
+    metadata.full_name ||
+    metadata.name ||
+    metadata.user_name ||
+    identityData.global_name ||
+    identityData.full_name ||
+    identityData.name ||
+    identityData.user_name ||
+    "Utilisateur Discord";
+
+  if (discordId) {
+    discordId = String(discordId);
+  }
+}
+
+// ==========================================
+// SESSION ET RÔLES
+// ==========================================
+
 async function updateSession(session) {
   currentUser = session?.user || null;
+
   $("signedOut").hidden = !!currentUser;
   $("signedIn").hidden = !currentUser;
+
+  $("registrationPanel").hidden = true;
+  $("requestStatusPanel").hidden = true;
+  $("registrationModerationPanel").hidden = true;
   $("matchPanel").hidden = true;
+
   if (!currentUser) {
-    currentRole = "visitor"; $("roleBadge").textContent = "Visiteur";
+    currentRole = "visitor";
+    discordId = null;
+    discordUsername = null;
+    $("roleBadge").textContent = "Visiteur";
     return;
   }
-const discordIdentity = currentUser.identities?.find(
-  identity => identity.provider === "discord"
-);
 
-const discordName =
-  discordIdentity?.identity_data?.full_name ||
-  discordIdentity?.identity_data?.name ||
-  currentUser.user_metadata?.full_name ||
-  currentUser.user_metadata?.name ||
-  "Joueur Discord";
+  const {data:userData} = await db.auth.getUser();
+  if (userData?.user) currentUser = userData.user;
 
-$("accountText").textContent = `Connecté : ${discordName}`;
-  const { data } = await db.from("profiles").select("role").eq("id",currentUser.id).single();
-  currentRole = data?.role || "visitor";
-  $("roleBadge").textContent = ({admin:"Administrateur",moderator:"Modérateur",visitor:"Visiteur"})[currentRole] || "Visiteur";
-  $("matchPanel").hidden = !["admin","moderator"].includes(currentRole);
+  getDiscordIdentity(currentUser);
+
+  $("accountText").textContent =
+    `Connecté avec Discord : ${discordUsername}`;
+
+  $("registrationDiscord").value = discordUsername;
+
+  const {data:profile} = await db.from("profiles")
+    .select("role")
+    .eq("id",currentUser.id)
+    .maybeSingle();
+
+  currentRole = profile?.role || "visitor";
+
+  $("roleBadge").textContent = ({
+    admin:"Administrateur",
+    moderator:"Modérateur",
+    visitor:"Visiteur"
+  })[currentRole] || "Visiteur";
+
+  const isModerator =
+    ["admin","moderator"].includes(currentRole);
+
+  $("matchPanel").hidden = !isModerator;
+  $("registrationModerationPanel").hidden = !isModerator;
+
+  await loadRegistrationStatus();
+
+  if (isModerator) {
+    await loadRegistrationRequests();
+  }
 }
 
-async function init() {
-  if (!db) { await loadPlayers(); return; }
-  const { data: { session } } = await db.auth.getSession();
-  await updateSession(session);
-  db.auth.onAuthStateChange((_event,s) => { setTimeout(()=>updateSession(s),0); });
-  await loadPlayers();
-}
-$("refreshBtn").addEventListener("click", loadPlayers);
-$("loginBtn").addEventListener("click", async () => {
-  const { error } = await db.auth.signInWithOAuth({
-    provider: "discord",
-    options: {
-      redirectTo: window.location.origin
+// ==========================================
+// CONNEXION DISCORD
+// ==========================================
+
+async function loginDiscord() {
+  const {error} = await db.auth.signInWithOAuth({
+    provider:"discord",
+    options:{
+      redirectTo:window.location.origin
     }
   });
 
   if (error) alert(error.message);
-});
-$("logoutBtn").addEventListener("click", async () => { await db.auth.signOut(); });
-$("recordBtn").addEventListener("click", async () => {
+}
+
+// ==========================================
+// DEMANDE D'INSCRIPTION
+// ==========================================
+
+async function loadRegistrationStatus() {
+  if (!currentUser) return;
+
+  const {data,error} = await db.from("registration_requests")
+    .select("status,roblox_username,created_at")
+    .eq("user_id",currentUser.id)
+    .order("created_at",{ascending:false})
+    .limit(1);
+
+  if (error) {
+    console.error(error);
+    return;
+  }
+
+  const request = data?.[0];
+
+  const {data:player} = await db.from("players")
+    .select("position,roblox")
+    .eq("discord_id",discordId)
+    .maybeSingle();
+
+  if (player) {
+    $("registrationPanel").hidden = true;
+    $("requestStatusPanel").hidden = false;
+    $("requestStatusText").textContent =
+      `Inscription acceptée ! Tu occupes actuellement la position ${player.position}.`;
+    return;
+  }
+
+  if (request?.status === "pending") {
+    $("registrationPanel").hidden = true;
+    $("requestStatusPanel").hidden = false;
+    $("requestStatusText").textContent =
+      `Demande en attente de validation pour ${request.roblox_username}.`;
+    return;
+  }
+
+  if (request?.status === "rejected") {
+    $("registrationPanel").hidden = false;
+    $("requestStatusPanel").hidden = false;
+    $("requestStatusText").textContent =
+      "Ta précédente demande a été refusée. Tu peux en soumettre une nouvelle.";
+    return;
+  }
+
+  $("registrationPanel").hidden = false;
+  $("requestStatusPanel").hidden = true;
+}
+
+async function submitRegistration() {
+  const roblox = $("robloxUsername").value.trim();
+  $("registrationMessage").textContent = "";
+
+  if (!/^[A-Za-z0-9_]{3,20}$/.test(roblox)) {
+    $("registrationMessage").textContent =
+      "Nom Roblox invalide : 3 à 20 caractères, lettres, chiffres et _ uniquement.";
+    return;
+  }
+
+  const {error} = await db.rpc(
+    "submit_registration_request",
+    {p_roblox_username:roblox}
+  );
+
+  if (error) {
+    $("registrationMessage").textContent = error.message;
+    return;
+  }
+
+  $("robloxUsername").value = "";
+  $("registrationMessage").textContent =
+    "Demande envoyée avec succès !";
+
+  await loadRegistrationStatus();
+}
+
+// ==========================================
+// MODÉRATION DES INSCRIPTIONS
+// ==========================================
+
+async function loadRegistrationRequests() {
+  if (!["admin","moderator"].includes(currentRole)) return;
+
+  const {data,error} = await db.from("registration_requests")
+    .select("id,discord_username,roblox_username,created_at,status")
+    .eq("status","pending")
+    .order("created_at",{ascending:true});
+
+  if (error) {
+    $("requestsBody").innerHTML =
+      `<tr><td colspan="4">${escapeHtml(error.message)}</td></tr>`;
+    return;
+  }
+
+  if (!data?.length) {
+    $("requestsBody").innerHTML =
+      '<tr><td colspan="4" class="empty">Aucune demande en attente.</td></tr>';
+    return;
+  }
+
+  $("requestsBody").innerHTML = data.map(r => `
+    <tr>
+      <td>${escapeHtml(r.discord_username)}</td>
+      <td>${escapeHtml(r.roblox_username)}</td>
+      <td>${new Date(r.created_at).toLocaleDateString("fr-CA")}</td>
+      <td>
+        <button class="button approve-btn"
+          data-id="${r.id}">Accepter</button>
+        <button class="button reject-btn"
+          data-id="${r.id}">Refuser</button>
+      </td>
+    </tr>
+  `).join("");
+
+  document.querySelectorAll(".approve-btn").forEach(button => {
+    button.addEventListener("click", () =>
+      reviewRequest(button.dataset.id,"approve")
+    );
+  });
+
+  document.querySelectorAll(".reject-btn").forEach(button => {
+    button.addEventListener("click", () =>
+      reviewRequest(button.dataset.id,"reject")
+    );
+  });
+}
+
+async function reviewRequest(id,action) {
+  const confirmation = action === "approve"
+    ? "Accepter cette inscription et ajouter le joueur au classement ?"
+    : "Refuser cette demande ?";
+
+  if (!confirm(confirmation)) return;
+
+  const functionName = action === "approve"
+    ? "approve_registration_request"
+    : "reject_registration_request";
+
+  const {error} = await db.rpc(functionName,{
+    p_request_id:id
+  });
+
+  if (error) {
+    $("moderationMessage").textContent = error.message;
+    return;
+  }
+
+  $("moderationMessage").textContent =
+    action === "approve"
+      ? "Joueur ajouté au classement."
+      : "Demande refusée.";
+
+  await loadPlayers();
+  await loadRegistrationRequests();
+}
+
+// ==========================================
+// DUELS
+// ==========================================
+
+async function recordMatch() {
   const challenger_id = $("challengerSelect").value;
   const defender_id = $("defenderSelect").value;
   const winner_id = $("winnerSelect").value;
+
   $("matchMessage").textContent = "";
-  if (!challenger_id || !defender_id || !winner_id) { $("matchMessage").textContent = "Sélectionne les deux joueurs et le vainqueur."; return; }
-  if (challenger_id === defender_id) { $("matchMessage").textContent = "Un joueur ne peut pas se défier lui-même."; return; }
-  const { error } = await db.rpc("record_ladder_match", {p_challenger:challenger_id,p_defender:defender_id,p_winner:winner_id});
-  if (error) { $("matchMessage").textContent = error.message; return; }
-  $("matchMessage").textContent = "Duel enregistré et classement actualisé.";
+
+  if (!challenger_id || !defender_id || !winner_id) {
+    $("matchMessage").textContent =
+      "Sélectionne les deux joueurs et le vainqueur.";
+    return;
+  }
+
+  if (challenger_id === defender_id) {
+    $("matchMessage").textContent =
+      "Un joueur ne peut pas se défier lui-même.";
+    return;
+  }
+
+  const {error} = await db.rpc("record_ladder_match",{
+    p_challenger:challenger_id,
+    p_defender:defender_id,
+    p_winner:winner_id
+  });
+
+  if (error) {
+    $("matchMessage").textContent = error.message;
+    return;
+  }
+
+  $("matchMessage").textContent =
+    "Résultat enregistré avec succès.";
+
   await loadPlayers();
-});
+}
+
+// ==========================================
+// INITIALISATION
+// ==========================================
+
+async function init() {
+  $("loginBtn").addEventListener("click",loginDiscord);
+  $("logoutBtn").addEventListener("click",async()=>{
+    await db.auth.signOut();
+  });
+
+  $("refreshBtn").addEventListener("click",loadPlayers);
+  $("submitRegistrationBtn").addEventListener(
+    "click",submitRegistration
+  );
+  $("refreshRequestsBtn").addEventListener(
+    "click",loadRegistrationRequests
+  );
+  $("recordBtn").addEventListener("click",recordMatch);
+
+  db.auth.onAuthStateChange((_event,session)=>{
+    setTimeout(()=>updateSession(session),0);
+  });
+
+  const {data:{session}} = await db.auth.getSession();
+
+  await updateSession(session);
+  await loadPlayers();
+}
+
 init();
