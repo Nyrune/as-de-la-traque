@@ -62,17 +62,44 @@ function render(data) {
 }
 
 function fillMatchSelects() {
-  const opts = players.map(p =>
+  const challengerOptions = players.map(p =>
     `<option value="${p.id}">#${p.position} — ${escapeHtml(p.roblox)}</option>`
   ).join("");
 
-  $("challengerSelect").innerHTML = opts;
-  $("defenderSelect").innerHTML = opts;
+  $("challengerSelect").innerHTML = challengerOptions;
 
-  // Select the second player as defender by default when possible.
+  // Sélectionne le joueur #2 par défaut pour avoir un adversaire au-dessus.
   if (players.length > 1) {
-    $("defenderSelect").selectedIndex = 1;
+    $("challengerSelect").selectedIndex = 1;
   }
+
+  updateDefenderSelect();
+}
+
+function updateDefenderSelect() {
+  const challengerId = $("challengerSelect").value;
+  const challengerIndex = players.findIndex(
+    p => String(p.id) === String(challengerId)
+  );
+
+  const defenderSelect = $("defenderSelect");
+
+  // Le défenseur autorisé est uniquement le joueur placé juste au-dessus.
+  const defender = challengerIndex > 0
+    ? players[challengerIndex - 1]
+    : null;
+
+  if (!defender) {
+    defenderSelect.innerHTML =
+      '<option value="">Aucun joueur au-dessus</option>';
+    defenderSelect.disabled = true;
+    updateWinnerSelect();
+    return;
+  }
+
+  defenderSelect.disabled = false;
+  defenderSelect.innerHTML =
+    `<option value="${defender.id}">#${defender.position} — ${escapeHtml(defender.roblox)}</option>`;
 
   updateWinnerSelect();
 }
@@ -82,7 +109,8 @@ function updateWinnerSelect() {
   const defenderId = $("defenderSelect").value;
 
   const selectedPlayers = players.filter(p =>
-    p.id === challengerId || p.id === defenderId
+    String(p.id) === String(challengerId) ||
+    String(p.id) === String(defenderId)
   );
 
   $("winnerSelect").innerHTML =
@@ -433,7 +461,7 @@ async function init() {
     "click",loadRegistrationRequests
   );
   $("recordBtn").addEventListener("click",recordMatch);
-  $("challengerSelect").addEventListener("change",updateWinnerSelect);
+  $("challengerSelect").addEventListener("change",updateDefenderSelect);
   $("defenderSelect").addEventListener("change",updateWinnerSelect);
 
   db.auth.onAuthStateChange((_event,session)=>{
