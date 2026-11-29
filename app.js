@@ -88,10 +88,6 @@ function updateWinnerSelect() {
     ).join("");
 }
 
-  $("challengerSelect").innerHTML = opts;
-  $("defenderSelect").innerHTML = opts;
-  $("winnerSelect").innerHTML =
-    '<option value="">Choisir le vainqueur</option>' + opts;
 }
 
 async function loadPlayers() {
