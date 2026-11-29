@@ -69,6 +69,27 @@ function fillMatchSelects() {
 
   $("challengerSelect").innerHTML = opts;
   $("defenderSelect").innerHTML = opts;
+
+  updateWinnerSelect();
+}
+
+function updateWinnerSelect() {
+  const challengerId = $("challengerSelect").value;
+  const defenderId = $("defenderSelect").value;
+
+  const selectedPlayers = players.filter(p =>
+    p.id === challengerId || p.id === defenderId
+  );
+
+  $("winnerSelect").innerHTML =
+    '<option value="">Choisir le vainqueur</option>' +
+    selectedPlayers.map(p =>
+      `<option value="${p.id}">#${p.position} — ${escapeHtml(p.roblox)}</option>`
+    ).join("");
+}
+
+  $("challengerSelect").innerHTML = opts;
+  $("defenderSelect").innerHTML = opts;
   $("winnerSelect").innerHTML =
     '<option value="">Choisir le vainqueur</option>' + opts;
 }
@@ -414,6 +435,8 @@ async function init() {
     "click",loadRegistrationRequests
   );
   $("recordBtn").addEventListener("click",recordMatch);
+  $("challengerSelect").addEventListener("change",updateWinnerSelect);
+$("defenderSelect").addEventListener("change",updateWinnerSelect);
 
   db.auth.onAuthStateChange((_event,session)=>{
     setTimeout(()=>updateSession(session),0);
