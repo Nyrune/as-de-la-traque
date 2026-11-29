@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#17191e">
+  <title>⚔ As de la Traque — Ladder</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+  <header class="hero">
+    <div class="hero-inner">
+      <p class="eyebrow">COMPETITIVE LADDER</p>
+      <h1>⚔️ As de la Traque ⚔️</h1>
+      <p class="subtitle">Le classement officiel des chasseurs</p>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="stats" aria-label="Statistiques générales">
+      <article class="stat"><span>Chasseurs</span><strong id="countPlayers">—</strong></article>
+      <article class="stat"><span>Duels joués</span><strong id="countDuels">—</strong></article>
+      <article class="stat"><span>Victoires</span><strong id="countWins">—</strong></article>
+    </section>
+
+    <section class="panel">
+      <div class="panel-heading">
+        <div>
+          <p class="eyebrow">LEADERBOARD</p>
+          <h2>Classement</h2>
+        </div>
+        <button class="button button-quiet" id="refreshBtn">Actualiser</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Position</th><th>Roblox</th><th>Discord</th>
+              <th>Duels</th><th>Victoires</th><th>Défaites</th><th>Win Rate</th><th>Ratio</th>
+            </tr>
+          </thead>
+          <tbody id="ladderBody">
+            <tr><td colspan="8" class="empty">Configure Supabase pour afficher le classement.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="footnote">Le classement change uniquement lorsqu'un challenger bat le joueur immédiatement au-dessus de lui.</p>
+    </section>
+
+    <section class="panel auth-panel">
+      <div class="panel-heading">
+        <div><p class="eyebrow">ESPACE MEMBRE</p><h2>Connexion</h2></div>
+        <span id="roleBadge" class="role-badge">Visiteur</span>
+      </div>
+      <div id="signedOut">
+        <div class="form-grid">
+          <label>Adresse courriel<input id="email" type="email" autocomplete="email" placeholder="nom@exemple.com"></label>
+          <label>Mot de passe<input id="password" type="password" autocomplete="current-password" placeholder="Mot de passe"></label>
+        </div>
+        <div class="actions">
+          <button class="button" id="loginBtn">Se connecter</button>
+          <button class="button button-outline" id="signupBtn">Créer un compte</button>
+        </div>
+        <p class="hint">Les comptes nouvellement créés ont le rôle Visiteur. Un administrateur doit attribuer les rôles Modérateur ou Administrateur dans Supabase.</p>
+      </div>
+      <div id="signedIn" hidden>
+        <p id="accountText" class="hint"></p>
+        <button class="button button-outline" id="logoutBtn">Se déconnecter</button>
+      </div>
+    </section>
+
+    <section class="panel moderator-panel" id="matchPanel" hidden>
+      <div class="panel-heading"><div><p class="eyebrow">OUTIL MODÉRATEUR</p><h2>Enregistrer un duel</h2></div></div>
+      <p class="hint">Le challenger doit être exactement une position sous le défenseur. Une victoire du challenger échange leurs positions.</p>
+      <div class="form-grid">
+        <label>Challenger<select id="challengerSelect"></select></label>
+        <label>Défenseur<select id="defenderSelect"></select></label>
+        <label>Vainqueur<select id="winnerSelect"><option value="">Choisir le vainqueur</option></select></label>
+      </div>
+      <button class="button" id="recordBtn">Enregistrer le résultat</button>
+      <p id="matchMessage" class="message" role="status"></p>
+    </section>
+
+    <footer>AS DE LA TRAQUE <span>•</span> Saison 01</footer>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>
