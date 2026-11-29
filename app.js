@@ -1,4 +1,3 @@
-
 const SUPABASE_URL = "https://mmqsszrrfawrddaxjcbz.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_ufliNlbYOBijsNws2BH21Q_211-rznA";
 
@@ -81,13 +80,19 @@ function updateWinnerSelect() {
     p.id === challengerId || p.id === defenderId
   );
 
+function updateWinnerSelect() {
+  const challengerId = $("challengerSelect").value;
+  const defenderId = $("defenderSelect").value;
+
+  const selectedPlayers = players.filter(p =>
+    p.id === challengerId || p.id === defenderId
+  );
+
   $("winnerSelect").innerHTML =
     '<option value="">Choisir le vainqueur</option>' +
     selectedPlayers.map(p =>
       `<option value="${p.id}">#${p.position} — ${escapeHtml(p.roblox)}</option>`
     ).join("");
-}
-
 }
 
 async function loadPlayers() {
