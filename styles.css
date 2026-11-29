@@ -46,3 +46,41 @@ footer { color: #78818d; text-align: center; font-size: 11px; letter-spacing: .1
 footer span { color: var(--gold); }
 [hidden] { display: none !important; }
 @media(max-width:650px) { .stats { gap: 7px; } .stat { padding: 10px; } .stat strong { font-size: 22px; } .panel { padding: 14px; } .form-grid { grid-template-columns: 1fr; } }
+
+/* Discord login */
+.discord-button {
+  background: #5865F2;
+  color: #FFFFFF;
+  width: 100%;
+  margin-top: 10px;
+}
+
+.discord-button:hover {
+  background: #4752C4;
+}
+
+/* Registration forms */
+#registrationPanel label {
+  margin-bottom: 14px;
+}
+
+#registrationPanel input[readonly] {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+.approve-btn {
+  background: #45B879;
+  color: #17191E;
+  margin: 3px;
+}
+
+.reject-btn {
+  background: #D9534F;
+  color: #FFFFFF;
+  margin: 3px;
+}
+
+#registrationModerationPanel table {
+  min-width: 550px;
+}
