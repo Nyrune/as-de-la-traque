@@ -435,8 +435,6 @@ async function init() {
     "click",loadRegistrationRequests
   );
   $("recordBtn").addEventListener("click",recordMatch);
-  $("challengerSelect").addEventListener("change",updateWinnerSelect);
-$("defenderSelect").addEventListener("change",updateWinnerSelect);
 
   db.auth.onAuthStateChange((_event,session)=>{
     setTimeout(()=>updateSession(session),0);
