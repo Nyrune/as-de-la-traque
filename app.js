@@ -75,7 +75,18 @@ async function updateSession(session) {
     currentRole = "visitor"; $("roleBadge").textContent = "Visiteur";
     return;
   }
-  $("accountText").textContent = `Connecté : ${currentUser.email}`;
+const discordIdentity = currentUser.identities?.find(
+  identity => identity.provider === "discord"
+);
+
+const discordName =
+  discordIdentity?.identity_data?.full_name ||
+  discordIdentity?.identity_data?.name ||
+  currentUser.user_metadata?.full_name ||
+  currentUser.user_metadata?.name ||
+  "Joueur Discord";
+
+$("accountText").textContent = `Connecté : ${discordName}`;
   const { data } = await db.from("profiles").select("role").eq("id",currentUser.id).single();
   currentRole = data?.role || "visitor";
   $("roleBadge").textContent = ({admin:"Administrateur",moderator:"Modérateur",visitor:"Visiteur"})[currentRole] || "Visiteur";
@@ -91,12 +102,14 @@ async function init() {
 }
 $("refreshBtn").addEventListener("click", loadPlayers);
 $("loginBtn").addEventListener("click", async () => {
-  const { error } = await db.auth.signInWithPassword({email:$("email").value,password:$("password").value});
+  const { error } = await db.auth.signInWithOAuth({
+    provider: "discord",
+    options: {
+      redirectTo: window.location.origin
+    }
+  });
+
   if (error) alert(error.message);
-});
-$("signupBtn").addEventListener("click", async () => {
-  const { error } = await db.auth.signUp({email:$("email").value,password:$("password").value});
-  if (error) alert(error.message); else alert("Compte créé. Vérifie ton courriel si la confirmation est activée.");
 });
 $("logoutBtn").addEventListener("click", async () => { await db.auth.signOut(); });
 $("recordBtn").addEventListener("click", async () => {
