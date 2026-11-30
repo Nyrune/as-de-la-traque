@@ -84,6 +84,20 @@ function updateDefenderSelect() {
 
   const defenderSelect = $("defenderSelect");
 
+  if ($("matchTypeSelect").value === "friendly") {
+    const defenderOptions = players
+      .filter(p => String(p.id) !== String(challengerId))
+      .map(p =>
+        `<option value="${p.id}">#${p.position} — ${escapeHtml(p.roblox)}</option>`
+      ).join("");
+
+    defenderSelect.disabled = false;
+    defenderSelect.innerHTML = defenderOptions ||
+      '<option value="">Aucun adversaire disponible</option>';
+    updateWinnerSelect();
+    return;
+  }
+
   // Le défenseur autorisé est uniquement le joueur placé juste au-dessus.
   const defender = challengerIndex > 0
     ? players[challengerIndex - 1]
@@ -411,6 +425,7 @@ async function recordMatch() {
   const challenger_id = $("challengerSelect").value;
   const defender_id = $("defenderSelect").value;
   const winner_id = $("winnerSelect").value;
+  const matchType = $("matchTypeSelect").value;
 
   $("matchMessage").textContent = "";
 
@@ -426,7 +441,11 @@ async function recordMatch() {
     return;
   }
 
-  const {error} = await db.rpc("record_ladder_match",{
+  const functionName = matchType === "friendly"
+    ? "record_friendly_match"
+    : "record_ladder_match";
+
+  const {error} = await db.rpc(functionName,{
     p_challenger:challenger_id,
     p_defender:defender_id,
     p_winner:winner_id
@@ -438,7 +457,9 @@ async function recordMatch() {
   }
 
   $("matchMessage").textContent =
-    "Résultat enregistré avec succès.";
+    matchType === "friendly"
+      ? "Duel amical enregistré. Les positions n'ont pas été modifiées."
+      : "Résultat enregistré avec succès.";
 
   await loadPlayers();
 }
@@ -463,6 +484,7 @@ async function init() {
   $("recordBtn").addEventListener("click",recordMatch);
   $("challengerSelect").addEventListener("change",updateDefenderSelect);
   $("defenderSelect").addEventListener("change",updateWinnerSelect);
+  $("matchTypeSelect").addEventListener("change",updateDefenderSelect);
 
   db.auth.onAuthStateChange((_event,session)=>{
     setTimeout(()=>updateSession(session),0);
