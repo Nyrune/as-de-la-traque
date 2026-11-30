@@ -68,7 +68,7 @@ function fillMatchSelects() {
 
   $("challengerSelect").innerHTML = challengerOptions;
 
-  // Sélectionne le deuxième joueur par défaut.
+  // Sélectionne le joueur #2 par défaut pour avoir un adversaire au-dessus.
   if (players.length > 1) {
     $("challengerSelect").selectedIndex = 1;
   }
@@ -78,25 +78,28 @@ function fillMatchSelects() {
 
 function updateDefenderSelect() {
   const challengerId = $("challengerSelect").value;
-  const defenderSelect = $("defenderSelect");
-
-  // Tous les joueurs actifs peuvent être ciblés, sauf l'attaquant lui-même.
-  const availableDefenders = players.filter(p =>
-    String(p.id) !== String(challengerId)
+  const challengerIndex = players.findIndex(
+    p => String(p.id) === String(challengerId)
   );
 
-  if (!availableDefenders.length) {
+  const defenderSelect = $("defenderSelect");
+
+  // Le défenseur autorisé est uniquement le joueur placé juste au-dessus.
+  const defender = challengerIndex > 0
+    ? players[challengerIndex - 1]
+    : null;
+
+  if (!defender) {
     defenderSelect.innerHTML =
-      '<option value="">Aucun adversaire disponible</option>';
+      '<option value="">Aucun joueur au-dessus</option>';
     defenderSelect.disabled = true;
     updateWinnerSelect();
     return;
   }
 
   defenderSelect.disabled = false;
-  defenderSelect.innerHTML = availableDefenders.map(p =>
-    `<option value="${p.id}">#${p.position} — ${escapeHtml(p.roblox)}</option>`
-  ).join("");
+  defenderSelect.innerHTML =
+    `<option value="${defender.id}">#${defender.position} — ${escapeHtml(defender.roblox)}</option>`;
 
   updateWinnerSelect();
 }
