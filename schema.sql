@@ -126,6 +126,74 @@ $$;
 revoke all on function public.record_ladder_match(uuid,uuid,uuid) from public;
 grant execute on function public.record_ladder_match(uuid,uuid,uuid) to authenticated;
 
+-- Duel amical : met à jour les statistiques sans modifier les positions.
+create or replace function public.record_friendly_match(
+  p_challenger uuid,
+  p_defender uuid,
+  p_winner uuid
+) returns void
+language plpgsql
+security definer
+set search_path = public
+as $
+declare
+  c public.players%rowtype;
+  d public.players%rowtype;
+  actor_role text;
+begin
+  select role into actor_role
+  from public.profiles
+  where id = auth.uid();
+
+  if actor_role is null or actor_role not in ('admin','moderator') then
+    raise exception 'Accès refusé : rôle modérateur ou administrateur requis.';
+  end if;
+
+  if p_challenger = p_defender then
+    raise exception 'Un joueur ne peut pas se défier lui-même.';
+  end if;
+
+  if p_winner not in (p_challenger,p_defender) then
+    raise exception 'Le vainqueur doit être l’un des deux participants.';
+  end if;
+
+  select * into c
+  from public.players
+  where id = p_challenger and active = true
+  for update;
+
+  select * into d
+  from public.players
+  where id = p_defender and active = true
+  for update;
+
+  if c.id is null or d.id is null then
+    raise exception 'Joueur introuvable ou inactif.';
+  end if;
+
+  insert into public.matches(
+    challenger_id,
+    defender_id,
+    winner_id,
+    challenger_position_before,
+    played_by
+  )
+  values (c.id, d.id, p_winner, c.position, auth.uid());
+
+  update public.players
+  set
+    duels = duels + 1,
+    wins = wins + case when id = p_winner then 1 else 0 end,
+    losses = losses + case when id <> p_winner then 1 else 0 end
+  where id in (p_challenger, p_defender);
+
+  -- Aucune modification de la colonne position pour un duel amical.
+end;
+$;
+
+revoke all on function public.record_friendly_match(uuid,uuid,uuid) from public;
+grant execute on function public.record_friendly_match(uuid,uuid,uuid) to authenticated;
+
 -- Initial roster. Run only once; duplicate Roblox names are ignored.
 insert into public.players(position, roblox, discord) values
 (1,'vct_626','vct989'),
