@@ -159,6 +159,42 @@
       <p id="moderationMessage" class="message" role="status"></p>
     </section>
 
+    <!-- DÉFIS DISCORD À TRAITER -->
+    <section class="panel moderator-panel" id="discordChallengesPanel" hidden>
+      <div class="panel-heading">
+        <div>
+          <p class="eyebrow">MODÉRATION</p>
+          <h2>Défis Discord à traiter</h2>
+        </div>
+        <button class="button button-quiet" id="refreshChallengesBtn">
+          Actualiser
+        </button>
+      </div>
+
+      <p class="hint">
+        Les défis acceptés sur Discord apparaissent ici. Choisis le gagnant après le combat pour mettre à jour les statistiques et, pour un duel compétitif, le classement.
+      </p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Type</th>
+              <th>Challenger</th>
+              <th>Défenseur</th>
+              <th>Date</th>
+              <th>Statut</th>
+              <th>Résultat</th>
+            </tr>
+          </thead>
+          <tbody id="discordChallengesBody">
+            <tr><td colspan="6" class="empty">Chargement...</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p id="discordChallengesMessage" class="message" role="status"></p>
+    </section>
+
     <!-- ENREGISTREMENT DES DUELS -->
     <section class="panel moderator-panel" id="matchPanel" hidden>
       <div class="panel-heading">
