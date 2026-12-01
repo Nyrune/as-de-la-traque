@@ -123,3 +123,11 @@ footer span { color: var(--gold); }
 .challenge-record-btn {
   white-space: nowrap;
 }
+
+
+.challenge-remove-btn {
+  background: var(--red);
+  color: #FFFFFF;
+  white-space: nowrap;
+  padding: 8px 12px;
+}
