@@ -447,13 +447,13 @@ async function loadModeratorChallenges() {
 
   if (error) {
     $("discordChallengesBody").innerHTML =
-      `<tr><td colspan="6" class="empty">${escapeHtml(error.message)}</td></tr>`;
+      `<tr><td colspan="7" class="empty">${escapeHtml(error.message)}</td></tr>`;
     return;
   }
 
   if (!data?.length) {
     $("discordChallengesBody").innerHTML =
-      '<tr><td colspan="6" class="empty">Aucun défi en attente de résultat.</td></tr>';
+      '<tr><td colspan="7" class="empty">Aucun défi en attente de résultat.</td></tr>';
     return;
   }
 
@@ -483,12 +483,23 @@ async function loadModeratorChallenges() {
       <td>${new Date(challenge.created_at).toLocaleString("fr-CA")}</td>
       <td>${statusLabel}</td>
       <td>${resultControl}</td>
+      <td>
+        <button class="button challenge-remove-btn" data-id="${escapeHtml(challenge.challenge_id)}">
+          Retirer
+        </button>
+      </td>
     </tr>`;
   }).join("");
 
   document.querySelectorAll(".challenge-record-btn").forEach(button => {
     button.addEventListener("click", () =>
       completeDiscordChallenge(button.dataset.id)
+    );
+  });
+
+  document.querySelectorAll(".challenge-remove-btn").forEach(button => {
+    button.addEventListener("click", () =>
+      withdrawDiscordChallenge(button.dataset.id)
     );
   });
 }
@@ -524,6 +535,28 @@ async function completeDiscordChallenge(challengeId) {
     "Résultat enregistré. Le classement et les statistiques ont été actualisés.";
 
   await loadPlayers();
+  await loadModeratorChallenges();
+}
+
+async function withdrawDiscordChallenge(challengeId) {
+  if (!confirm("Retirer ce défi de la file de modération ? Il ne pourra plus être accepté ni recevoir de résultat.")) {
+    return;
+  }
+
+  $("discordChallengesMessage").textContent = "";
+
+  const {error} = await db.rpc("withdraw_duel_challenge", {
+    p_challenge_id: challengeId
+  });
+
+  if (error) {
+    $("discordChallengesMessage").textContent = error.message;
+    return;
+  }
+
+  $("discordChallengesMessage").textContent =
+    "Défi retiré de la file de modération.";
+
   await loadModeratorChallenges();
 }
 
