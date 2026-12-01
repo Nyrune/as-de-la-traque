@@ -144,3 +144,26 @@ footer span { color: var(--gold); }
   margin: 0;
   font-size: 18px;
 }
+
+
+/* Ajout manuel d'un joueur par le staff */
+.manual-add-player {
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+
+.manual-add-player h3 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.manual-add-player .form-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+@media(max-width:650px) {
+  .manual-add-player .form-grid {
+    grid-template-columns: 1fr;
+  }
+}
