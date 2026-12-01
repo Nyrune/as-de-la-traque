@@ -157,6 +157,35 @@
         </table>
       </div>
       <p id="moderationMessage" class="message" role="status"></p>
+
+      <div class="discord-join-queue">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">INSCRIPTIONS DISCORD</p>
+            <h3>Demandes reçues avec /join</h3>
+          </div>
+          <button class="button button-quiet" id="refreshDiscordJoinRequestsBtn">
+            Actualiser
+          </button>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Discord</th>
+                <th>Roblox</th>
+                <th>Date</th>
+                <th>Décision</th>
+              </tr>
+            </thead>
+            <tbody id="discordJoinRequestsBody">
+              <tr><td colspan="4" class="empty">Chargement...</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p id="discordJoinModerationMessage" class="message" role="status"></p>
+      </div>
     </section>
 
     <!-- DÉFIS DISCORD À TRAITER -->
