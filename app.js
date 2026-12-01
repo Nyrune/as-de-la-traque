@@ -11,6 +11,7 @@ let currentRole = "visitor";
 let currentUser = null;
 let discordId = null;
 let discordUsername = null;
+let moderatorChallengeRefreshTimer = null;
 
 const $ = id => document.getElementById(id);
 
@@ -196,6 +197,7 @@ async function updateSession(session) {
   $("registrationPanel").hidden = true;
   $("requestStatusPanel").hidden = true;
   $("registrationModerationPanel").hidden = true;
+  $("discordChallengesPanel").hidden = true;
   $("matchPanel").hidden = true;
 
   if (!currentUser) {
@@ -203,6 +205,10 @@ async function updateSession(session) {
     discordId = null;
     discordUsername = null;
     $("roleBadge").textContent = "Visiteur";
+    if (moderatorChallengeRefreshTimer) {
+      clearInterval(moderatorChallengeRefreshTimer);
+      moderatorChallengeRefreshTimer = null;
+    }
     return;
   }
 
@@ -234,11 +240,24 @@ async function updateSession(session) {
 
   $("matchPanel").hidden = !isModerator;
   $("registrationModerationPanel").hidden = !isModerator;
+  $("discordChallengesPanel").hidden = !isModerator;
 
   await loadRegistrationStatus();
 
   if (isModerator) {
     await loadRegistrationRequests();
+    await loadModeratorChallenges();
+
+    if (!moderatorChallengeRefreshTimer) {
+      moderatorChallengeRefreshTimer = setInterval(() => {
+        if (["admin", "moderator"].includes(currentRole)) {
+          loadModeratorChallenges();
+        }
+      }, 20000);
+    }
+  } else if (moderatorChallengeRefreshTimer) {
+    clearInterval(moderatorChallengeRefreshTimer);
+    moderatorChallengeRefreshTimer = null;
   }
 }
 
@@ -418,6 +437,97 @@ async function reviewRequest(id,action) {
 }
 
 // ==========================================
+// DÉFIS DISCORD À TRAITER
+// ==========================================
+
+async function loadModeratorChallenges() {
+  if (!["admin", "moderator"].includes(currentRole)) return;
+
+  const {data, error} = await db.rpc("get_moderator_duel_challenges");
+
+  if (error) {
+    $("discordChallengesBody").innerHTML =
+      `<tr><td colspan="6" class="empty">${escapeHtml(error.message)}</td></tr>`;
+    return;
+  }
+
+  if (!data?.length) {
+    $("discordChallengesBody").innerHTML =
+      '<tr><td colspan="6" class="empty">Aucun défi en attente de résultat.</td></tr>';
+    return;
+  }
+
+  $("discordChallengesBody").innerHTML = data.map(challenge => {
+    const isAccepted = challenge.status === "accepted";
+    const duelLabel = challenge.duel_type === "ranked"
+      ? "⚔️ Compétitif"
+      : "🤝 Amical";
+    const statusLabel = isAccepted
+      ? '<span class="challenge-status accepted">Accepté — résultat à saisir</span>'
+      : '<span class="challenge-status pending">En attente de réponse Discord</span>';
+    const resultControl = isAccepted
+      ? `<div class="challenge-result">
+          <select class="challenge-winner-select" data-challenge-id="${escapeHtml(challenge.challenge_id)}">
+            <option value="">Choisir le gagnant</option>
+            <option value="${escapeHtml(challenge.challenger_player_id)}">Challenger — ${escapeHtml(challenge.challenger_roblox)}</option>
+            <option value="${escapeHtml(challenge.defender_player_id)}">Défenseur — ${escapeHtml(challenge.defender_roblox)}</option>
+          </select>
+          <button class="button challenge-record-btn" data-id="${escapeHtml(challenge.challenge_id)}">Enregistrer</button>
+        </div>`
+      : '<span class="hint">Disponible après acceptation</span>';
+
+    return `<tr>
+      <td>${duelLabel}</td>
+      <td>#${challenge.challenger_position} — ${escapeHtml(challenge.challenger_roblox)}</td>
+      <td>#${challenge.defender_position} — ${escapeHtml(challenge.defender_roblox)}</td>
+      <td>${new Date(challenge.created_at).toLocaleString("fr-CA")}</td>
+      <td>${statusLabel}</td>
+      <td>${resultControl}</td>
+    </tr>`;
+  }).join("");
+
+  document.querySelectorAll(".challenge-record-btn").forEach(button => {
+    button.addEventListener("click", () =>
+      completeDiscordChallenge(button.dataset.id)
+    );
+  });
+}
+
+async function completeDiscordChallenge(challengeId) {
+  $("discordChallengesMessage").textContent = "";
+
+  const winnerSelect = document.querySelector(
+    `.challenge-winner-select[data-challenge-id="${challengeId}"]`
+  );
+
+  if (!winnerSelect?.value) {
+    $("discordChallengesMessage").textContent =
+      "Choisis le gagnant avant d'enregistrer le résultat.";
+    return;
+  }
+
+  if (!confirm("Confirmer le gagnant de ce duel et mettre à jour les statistiques ?")) {
+    return;
+  }
+
+  const {error} = await db.rpc("complete_duel_challenge", {
+    p_challenge_id: challengeId,
+    p_winner_player_id: winnerSelect.value
+  });
+
+  if (error) {
+    $("discordChallengesMessage").textContent = error.message;
+    return;
+  }
+
+  $("discordChallengesMessage").textContent =
+    "Résultat enregistré. Le classement et les statistiques ont été actualisés.";
+
+  await loadPlayers();
+  await loadModeratorChallenges();
+}
+
+// ==========================================
 // DUELS
 // ==========================================
 
@@ -481,6 +591,7 @@ async function init() {
   $("refreshRequestsBtn").addEventListener(
     "click",loadRegistrationRequests
   );
+  $("refreshChallengesBtn").addEventListener("click",loadModeratorChallenges);
   $("recordBtn").addEventListener("click",recordMatch);
   $("challengerSelect").addEventListener("change",updateDefenderSelect);
   $("defenderSelect").addEventListener("change",updateWinnerSelect);
