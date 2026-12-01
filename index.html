@@ -158,6 +158,35 @@
       </div>
       <p id="moderationMessage" class="message" role="status"></p>
 
+      <div class="manual-add-player">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">AJOUT MANUEL</p>
+            <h3>Ajouter un joueur au classement</h3>
+          </div>
+        </div>
+
+        <p class="hint">
+          Réservé au staff. Renseigne le compte Discord et le nom Roblox du joueur.
+          Pour l'identifiant Discord : active le mode développeur, puis clic droit sur le membre → Copier l'identifiant.
+        </p>
+
+        <div class="form-grid">
+          <label>Nom Roblox
+            <input id="manualAddRobloxUsername" type="text" maxlength="20" placeholder="NomRoblox">
+          </label>
+          <label>Nom Discord
+            <input id="manualAddDiscordUsername" type="text" maxlength="100" placeholder="Nom affiché sur Discord">
+          </label>
+          <label>Identifiant Discord
+            <input id="manualAddDiscordId" type="text" inputmode="numeric" maxlength="20" placeholder="123456789012345678">
+          </label>
+        </div>
+
+        <button class="button" id="manualAddPlayerBtn">Ajouter au classement</button>
+        <p id="manualAddPlayerMessage" class="message" role="status"></p>
+      </div>
+
       <div class="discord-join-queue">
         <div class="panel-heading">
           <div>
