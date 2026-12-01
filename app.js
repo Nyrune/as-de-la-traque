@@ -359,6 +359,56 @@ async function submitRegistration() {
 }
 
 // ==========================================
+// AJOUT MANUEL D'UN JOUEUR PAR LE STAFF
+// ==========================================
+
+async function addPlayerManually() {
+  const robloxUsername = $("manualAddRobloxUsername").value.trim();
+  const discordUsername = $("manualAddDiscordUsername").value.trim();
+  const discordIdValue = $("manualAddDiscordId").value.trim();
+
+  $("manualAddPlayerMessage").textContent = "";
+
+  if (!/^[A-Za-z0-9_]{3,20}$/.test(robloxUsername)) {
+    $("manualAddPlayerMessage").textContent =
+      "Nom Roblox invalide : 3 à 20 caractères, lettres, chiffres et _ uniquement.";
+    return;
+  }
+
+  if (!discordUsername || discordUsername.length > 100) {
+    $("manualAddPlayerMessage").textContent =
+      "Entre un nom Discord valide (100 caractères maximum).";
+    return;
+  }
+
+  if (!/^\d{17,20}$/.test(discordIdValue)) {
+    $("manualAddPlayerMessage").textContent =
+      "Identifiant Discord invalide : entre 17 et 20 chiffres.";
+    return;
+  }
+
+  const {data, error} = await db.rpc("add_player_manually", {
+    p_roblox_username: robloxUsername,
+    p_discord_username: discordUsername,
+    p_discord_id: discordIdValue
+  });
+
+  if (error) {
+    $("manualAddPlayerMessage").textContent = error.message;
+    return;
+  }
+
+  $("manualAddPlayerMessage").textContent =
+    `${robloxUsername} a été ajouté à la position #${data.position}.`;
+
+  $("manualAddRobloxUsername").value = "";
+  $("manualAddDiscordUsername").value = "";
+  $("manualAddDiscordId").value = "";
+
+  await loadPlayers();
+}
+
+// ==========================================
 // MODÉRATION DES INSCRIPTIONS
 // ==========================================
 
@@ -707,6 +757,7 @@ async function init() {
   $("refreshRequestsBtn").addEventListener(
     "click",loadRegistrationRequests
   );
+  $("manualAddPlayerBtn").addEventListener("click",addPlayerManually);
   $("refreshDiscordJoinRequestsBtn").addEventListener("click",loadDiscordJoinRequests);
   $("refreshChallengesBtn").addEventListener("click",loadModeratorChallenges);
   $("recordBtn").addEventListener("click",recordMatch);
