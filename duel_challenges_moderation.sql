@@ -5,6 +5,28 @@
 
 begin;
 
+-- Crée la table si la migration initiale des défis n'a pas encore été exécutée.
+create table if not exists public.duel_challenges (
+  id uuid primary key default gen_random_uuid(),
+  duel_type text not null check (duel_type in ('ranked', 'friendly')),
+  challenger_player_id uuid not null references public.players(id),
+  defender_player_id uuid not null references public.players(id),
+  challenger_discord_id text not null,
+  defender_discord_id text not null,
+  guild_id text not null,
+  channel_id text not null,
+  status text not null default 'pending'
+    check (status in ('pending', 'accepted', 'rejected')),
+  created_at timestamptz not null default now(),
+  responded_at timestamptz,
+  constraint duel_challenge_different_players
+    check (challenger_player_id <> defender_player_id)
+);
+
+alter table public.duel_challenges enable row level security;
+revoke all on public.duel_challenges from public, anon, authenticated;
+grant all on public.duel_challenges to service_role;
+
 -- S'assure que les matchs savent distinguer les duels compétitifs et amicaux.
 alter table public.matches
   add column if not exists match_type text;
