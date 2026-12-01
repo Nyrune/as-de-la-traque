@@ -246,12 +246,14 @@ async function updateSession(session) {
 
   if (isModerator) {
     await loadRegistrationRequests();
+    await loadDiscordJoinRequests();
     await loadModeratorChallenges();
 
     if (!moderatorChallengeRefreshTimer) {
       moderatorChallengeRefreshTimer = setInterval(() => {
         if (["admin", "moderator"].includes(currentRole)) {
           loadModeratorChallenges();
+          loadDiscordJoinRequests();
         }
       }, 20000);
     }
@@ -434,6 +436,87 @@ async function reviewRequest(id,action) {
 
   await loadPlayers();
   await loadRegistrationRequests();
+}
+
+// ==========================================
+// DEMANDES D'INSCRIPTION VIA /JOIN
+// ==========================================
+
+async function loadDiscordJoinRequests() {
+  if (!["admin", "moderator"].includes(currentRole)) return;
+
+  const {data, error} = await db.rpc("get_discord_join_requests");
+
+  if (error) {
+    $("discordJoinRequestsBody").innerHTML =
+      `<tr><td colspan="4" class="empty">${escapeHtml(error.message)}</td></tr>`;
+    return;
+  }
+
+  if (!data?.length) {
+    $("discordJoinRequestsBody").innerHTML =
+      '<tr><td colspan="4" class="empty">Aucune demande /join en attente.</td></tr>';
+    return;
+  }
+
+  $("discordJoinRequestsBody").innerHTML = data.map(request => `
+    <tr>
+      <td>${escapeHtml(request.discord_username)}</td>
+      <td>${escapeHtml(request.roblox_username)}</td>
+      <td>${new Date(request.created_at).toLocaleString("fr-CA")}</td>
+      <td>
+        <button class="button approve-btn discord-join-approve-btn"
+          data-id="${escapeHtml(request.request_id)}">Accepter</button>
+        <button class="button reject-btn discord-join-reject-btn"
+          data-id="${escapeHtml(request.request_id)}">Refuser</button>
+      </td>
+    </tr>
+  `).join("");
+
+  document.querySelectorAll(".discord-join-approve-btn").forEach(button => {
+    button.addEventListener("click", () =>
+      reviewDiscordJoinRequest(button.dataset.id, "approve")
+    );
+  });
+
+  document.querySelectorAll(".discord-join-reject-btn").forEach(button => {
+    button.addEventListener("click", () =>
+      reviewDiscordJoinRequest(button.dataset.id, "reject")
+    );
+  });
+}
+
+async function reviewDiscordJoinRequest(requestId, action) {
+  const confirmation = action === "approve"
+    ? "Accepter cette demande et ajouter le joueur à la dernière position du classement ?"
+    : "Refuser cette demande d'inscription ?";
+
+  if (!confirm(confirmation)) return;
+
+  $("discordJoinModerationMessage").textContent = "";
+
+  const functionName = action === "approve"
+    ? "approve_discord_join_request"
+    : "reject_discord_join_request";
+
+  const {data, error} = await db.rpc(functionName, {
+    p_request_id: requestId
+  });
+
+  if (error) {
+    $("discordJoinModerationMessage").textContent = error.message;
+    return;
+  }
+
+  $("discordJoinModerationMessage").textContent =
+    action === "approve"
+      ? (data?.already_registered
+          ? `Ce compte était déjà inscrit (#${data.position}). La demande a été fermée.`
+          : `Joueur ajouté au classement à la position #${data.position}.`)
+      : "Demande d'inscription refusée.";
+
+  await loadPlayers();
+  await loadDiscordJoinRequests();
 }
 
 // ==========================================
@@ -624,6 +707,7 @@ async function init() {
   $("refreshRequestsBtn").addEventListener(
     "click",loadRegistrationRequests
   );
+  $("refreshDiscordJoinRequestsBtn").addEventListener("click",loadDiscordJoinRequests);
   $("refreshChallengesBtn").addEventListener("click",loadModeratorChallenges);
   $("recordBtn").addEventListener("click",recordMatch);
   $("challengerSelect").addEventListener("change",updateDefenderSelect);
