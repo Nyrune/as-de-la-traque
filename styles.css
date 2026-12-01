@@ -84,3 +84,42 @@ footer span { color: var(--gold); }
 #registrationModerationPanel table {
   min-width: 550px;
 }
+
+
+/* Défis Discord en attente de résultat */
+#discordChallengesPanel table {
+  min-width: 1040px;
+}
+
+#discordChallengesPanel select {
+  min-width: 190px;
+}
+
+.challenge-status {
+  display: inline-block;
+  padding: 4px 9px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.challenge-status.pending {
+  color: var(--gold);
+  border: 1px solid var(--gold);
+}
+
+.challenge-status.accepted {
+  color: var(--green);
+  border: 1px solid var(--green);
+}
+
+.challenge-result {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 280px;
+}
+
+.challenge-record-btn {
+  white-space: nowrap;
+}
